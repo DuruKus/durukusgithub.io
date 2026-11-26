@@ -1,10 +1,4 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<!doctype html>
-<html lang="tr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <title>Kelime Kutusu</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap">
@@ -106,6 +100,26 @@ h1{font:800 clamp(28px,6.5vw,40px)/1.1 var(--f-d);margin:0 0 6px;text-wrap:balan
 .hist{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .hchip{padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:var(--surface);font:800 17px/1.2 var(--f-d)}
 .hchip:active{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.greet{margin:0 0 6px;font:800 20px/1.3 var(--f-d)}
+#who{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
+.pcard{background:var(--surface);border:2px solid var(--line);border-radius:20px;padding:14px 16px;margin:0 0 12px;display:grid;gap:10px}
+.phead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.phead b{font:800 22px/1.2 var(--f-d);overflow-wrap:anywhere;min-width:0}
+.phead span{font:700 16px/1.2 var(--f-b);color:var(--ink2)}
+.pbars{display:flex;gap:6px;align-items:flex-end;height:92px}
+.pbar{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;font-size:11px;color:var(--ink2);font-weight:700}
+.pbar em{font-style:normal;min-height:13px}
+.pbar i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--accent);opacity:.5}
+.pbar.now i{opacity:1}
+.pbar.now{color:var(--ink)}
+.psub{margin:0;color:var(--ink2);font-size:14px}
+.prow2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.pform{display:flex;gap:10px;margin:14px 0 6px}
+#pname{flex:1;min-width:0;padding:12px 14px;border-radius:16px;border:3px solid var(--line);background:var(--surface);color:var(--ink);font:800 20px/1.2 var(--f-d)}
+#pname:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-color:var(--accent)}
+.csvbox{width:100%;min-height:120px;padding:10px;border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:600 13px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.btn.danger{background:var(--bad);color:#fff;box-shadow:0 4px 0 color-mix(in srgb,var(--bad) 60%,#000)}
 .gsym{font:800 34px/1.1 var(--f-d)!important;overflow-wrap:anywhere}
 .tagchip{display:inline-block;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--h,var(--accent)) 24%,var(--surface));font:800 13px/1.4 var(--f-d);color:var(--ink)}
 .gcard{background:var(--surface);border:2px solid var(--line);border-radius:20px;padding:14px 16px;margin:0 0 14px}
@@ -208,13 +222,12 @@ h1{font:800 clamp(28px,6.5vw,40px)/1.1 var(--f-d);margin:0 0 6px;text-wrap:balan
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-</head>
-<body>
 
 <div class="wrap">
   <header class="head">
     <button id="back" data-a="back" hidden>← Geri</button>
     <button class="brand" data-a="home" aria-label="Ana sayfa"><span class="logo">A</span><span>Kelime Kutusu</span></button>
+    <button class="pill btnlike" id="who" data-a="profiles" aria-label="Profil">👤</button>
     <button class="pill btnlike" data-a="dict" aria-label="Sözlük">🔍</button>
     <button class="pill btnlike" id="mute" data-a="mute" aria-label="Sesi aç veya kapat">🔊</button>
     <span class="pill" aria-label="Yıldızların">⭐ <span id="starN">0</span></span>
@@ -268,9 +281,16 @@ const TOP=Array.from({length:Math.ceil(TOPW.length/50)},(_,i)=>({id:'top'+(i+1),
 const ALL=[...CATS,...TOP];
 
 /* ---------- Kayıt (yalnızca bu tarayıcıda) ---------- */
+/* Profiller yalnızca bu cihazın tarayıcısında saklanır. Profil yokken eski tek kullanıcılı kayıt kullanılır. */
+const PK='kelime-profiller';
+function loadP(){try{const p=JSON.parse(localStorage.getItem(PK)||'null');return p&&Array.isArray(p.list)?p:null}catch(e){return null}}
+const P=Object.assign({list:[],active:null,log:{}},loadP()||{});
+if(!P.list.some(p=>p.id===P.active))P.active=null;
+function saveP(){try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}}
+const keyFor=id=>id?'kelime-kutusu:'+id:'kelime-kutusu';
 const store={
-  get(){try{return JSON.parse(localStorage.getItem('kelime-kutusu')||'{}')}catch(e){return {}}},
-  set(v){try{localStorage.setItem('kelime-kutusu',JSON.stringify(v))}catch(e){}}
+  get(){try{return JSON.parse(localStorage.getItem(keyFor(P.active))||'{}')}catch(e){return {}}},
+  set(v){try{localStorage.setItem(keyFor(P.active),JSON.stringify(v))}catch(e){}}
 };
 const saved=store.get();
 const S={stars:saved.stars||0,mastered:saved.mastered||{},muted:!!saved.muted,voiceName:saved.voiceName||'',guideDone:Array.isArray(saved.guideDone)?saved.guideDone:[]};
@@ -349,7 +369,7 @@ let V={name:'home'};
 const cat=()=>ALL.find(c=>c.id===V.id);
 function go(name,props){stopRec();V=Object.assign({name},props||{});render();window.scrollTo(0,0)}
 function render(){
-  ({home,menu,cards,quiz,match,spell,speak,dict,guide,lesson,lgame})[V.name]();
+  ({home,menu,cards,quiz,match,spell,speak,dict,guide,lesson,lgame,profiles,teacher})[V.name]();
   $('#back').hidden=V.name==='home';
 }
 
@@ -362,6 +382,7 @@ function tileHtml(c){
 function home(){
   const learned=TOP.reduce((a,c)=>a+(S.mastered[c.id]||[]).length,0);
   app.innerHTML=`<h1>Hadi İngilizce öğrenelim!</h1>
+  ${greet()}
   <p class="sub">Bir konu seç. Kelimeleri dinle, sonra oyunlarla pekiştir.</p>
   <button class="dictbtn" data-a="dict"><span class="ai">🔍</span><span><b>Sözlük</b><small>İstediğin kelimeyi yaz, anlamını ve okunuşunu öğren</small></span></button>
   <button class="dictbtn" data-a="guide"><span class="ai">🗣️</span><span><b>Telaffuz Rehberi</b><small>Zor İngilizce sesleri örneklerle öğren, dinle ve dene</small></span></button>
@@ -757,6 +778,142 @@ function lAnswer(k){
     <button class="btn" data-a="lnext">${V.i===V.rounds.length-1?'Sonucu gör':'Devam →'}</button></div>`;
 }
 
+/* ---------- Profiller ve çalışma süresi (yalnızca bu cihazda) ---------- */
+const DAYN=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const todayKey=()=>dkey(new Date());
+function lastDays(n){const out=[];for(let i=n-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);out.push(d)}return out}
+function fmtT(sec){
+  if(!sec||sec<=0)return '0 dk';
+  const m=Math.round(sec/60);
+  if(m===0)return '<1 dk';
+  return m>=60?Math.floor(m/60)+' sa '+String(m%60).padStart(2,'0')+' dk':m+' dk';
+}
+const profName=id=>{const p=P.list.find(x=>x.id===id);return p?p.name:''};
+const secOn=(id,k)=>((P.log[id]||{})[k])||0;
+function profData(id){try{return JSON.parse(localStorage.getItem(keyFor(id))||'{}')}catch(e){return {}}}
+function setWho(){
+  const w=$('#who');
+  if(!w)return;
+  w.textContent=P.active?'👤 '+profName(P.active):'👤';
+  w.setAttribute('aria-label',P.active?'Profil: '+profName(P.active):'Profil seç');
+}
+function loadInto(d){
+  S.stars=d.stars||0;S.mastered=d.mastered||{};S.muted=!!d.muted;S.voiceName=d.voiceName||'';
+  S.guideDone=Array.isArray(d.guideDone)?d.guideDone:[];
+  $('#starN').textContent=S.stars;setMute();pickVoice();setWho();
+}
+function applyProfile(id){save();P.active=id;saveP();loadInto(profData(id))}
+function addProfile(){
+  const el=$('#pname');
+  const name=String(el?el.value:'').replace(/[;\t\r\n"]/g,' ').replace(/\s+/g,' ').trim().slice(0,20);
+  if(!name){V.msg='Önce bir ad yaz.';render();return}
+  if(P.list.some(p=>p.name.toLowerCase()===name.toLowerCase())){V.msg='Bu ad zaten var. Başka bir ad dene.';render();return}
+  const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  P.list.push({id,name});P.log[id]={};
+  applyProfile(id);
+  go('home');
+}
+function delProfile(id){
+  try{localStorage.removeItem(keyFor(id))}catch(e){}
+  P.list=P.list.filter(p=>p.id!==id);delete P.log[id];
+  if(P.active===id){P.active=null;loadInto(profData(null))}
+  saveP();setWho();
+}
+function greet(){
+  if(!P.active)return `<button class="dictbtn" data-a="profiles"><span class="ai">👤</span><span><b>Profil aç</b><small>Adınla gir. Çalışma süren ve yıldızların sana özel kaydedilir</small></span></button>`;
+  return `<p class="greet">Merhaba, ${esc(profName(P.active))}! Bugün ${fmtT(secOn(P.active,todayKey()))} çalıştın.</p>`;
+}
+/* Etkin çalışma süresi: sayfa görünürken ve son 60 saniyede dokunma, tuş ya da kaydırma olmuşsa sayılır. */
+let lastAct=Date.now();
+['pointerdown','keydown','touchstart','scroll','mousemove'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
+setInterval(()=>{
+  if(!P.active||document.hidden||Date.now()-lastAct>60000)return;
+  const l=P.log[P.active]||(P.log[P.active]={}),k=todayKey();
+  l[k]=(l[k]||0)+5;saveP();
+},5000);
+function profiles(){
+  const rows=P.list.slice().sort((a,b)=>a.name.localeCompare(b.name,'tr'));
+  app.innerHTML=`<h1>Profiller</h1>
+  <p class="sub">Adını seç. Çalışma süren, yıldızların ve öğrendiğin kelimeler sana özel kaydedilir.</p>
+  ${rows.length?`<div class="grid pgrid">${rows.map(p=>`<button class="tile" style="--h:${P.active===p.id?'#2FB36D':'#2D8CF0'}" data-a="pswitch" data-id="${esc(p.id)}">
+    <span class="ico">👤</span><span class="tn">${esc(p.name)}</span><span class="te">Bugün ${fmtT(secOn(p.id,todayKey()))}</span>
+    <span class="tp">${P.active===p.id?'✓ Şu an bu profil açık':'Bu profili aç'}</span></button>`).join('')}</div>`:'<p class="note">Henüz profil yok. Aşağıdan ilk profili ekle.</p>'}
+  <h2 class="h2">Yeni profil</h2>
+  <form class="pform" id="pform"><input id="pname" type="text" maxlength="20" autocomplete="off" placeholder="Öğrencinin adı" aria-label="Öğrencinin adı"><button class="btn" type="submit">Ekle</button></form>
+  ${V.msg?`<div class="derr">${esc(V.msg)}</div>`:''}
+  <div class="row nav" style="justify-content:flex-start">
+    ${P.active?'<button class="btn alt" data-a="plogout">Çıkış yap</button>':''}
+    <button class="btn alt" data-a="teacher">📊 Öğretmen paneli</button>
+  </div>
+  <p class="note">Profiller ve süreler yalnızca bu cihazın tarayıcısında saklanır. Başka bir cihaza ya da tarayıcıya taşınmaz.</p>`;
+}
+function logRows(){
+  const rows=[];
+  P.list.forEach(p=>{const l=P.log[p.id]||{};Object.keys(l).sort().forEach(d=>rows.push([p.name,d,l[d]]))});
+  return rows;
+}
+const mins=sec=>(sec/60).toFixed(1).replace('.',',');
+const tsvText=()=>['Öğrenci\tTarih\tSüre (dk)'].concat(logRows().map(r=>r[0]+'\t'+r[1]+'\t'+mins(r[2]))).join('\n');
+const csvText=()=>'﻿'+['Öğrenci;Tarih;Süre (dk)'].concat(logRows().map(r=>r[0]+';'+r[1]+';'+mins(r[2]))).join('\r\n');
+function copyTsv(){
+  const ta=$('#csvbox');
+  const done=m=>{V.msg=m;const el=$('#pmsg');if(el)el.textContent=m};
+  try{
+    navigator.clipboard.writeText(tsvText()).then(()=>done('Kopyalandı. Excel ya da Google Sheets’e yapıştırabilirsin.'),()=>{if(ta){ta.focus();ta.select()}done('Metni seçtim. Ctrl+C ile kopyala.')});
+  }catch(e){if(ta){ta.focus();ta.select()}done('Metni seçtim. Ctrl+C ile kopyala.')}
+}
+async function dlCsv(){
+  const say2=m=>{V.msg=m;const el=$('#pmsg');if(el)el.textContent=m};
+  try{
+    const dl=(window.claude&&typeof window.claude.use==='function')?await window.claude.use('downloads'):null;
+    if(dl){
+      await dl.save({filename:'calisma-sureleri.csv',data:csvText()});
+      say2('Dosya kaydedildi.');
+      return;
+    }
+  }catch(e){
+    if(e&&e.code==='declined'){say2('Kaydetmekten vazgeçtin.');return}
+  }
+  try{
+    const bl=new Blob([csvText()],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(bl),a=document.createElement('a');
+    a.href=u;a.download='calisma-sureleri.csv';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),2000);
+    say2('Dosya indirildi. İndirme çalışmadıysa “Kopyala” düğmesini kullan.');
+  }catch(e){say2('İndirme bu sayfada çalışmıyor. “Kopyala” düğmesini kullan.')}
+}
+function teacher(){
+  const days=lastDays(7),tk=todayKey();
+  const list=P.list.slice().sort((a,b)=>a.name.localeCompare(b.name,'tr'));
+  const totalToday=list.reduce((a,p)=>a+secOn(p.id,tk),0);
+  const cards=list.map(p=>{
+    const secs=days.map(d=>secOn(p.id,dkey(d))),max=Math.max(600,...secs);
+    const week=secs.reduce((a,b)=>a+b,0),active=secs.filter(x=>x>0).length;
+    const all=Object.keys(P.log[p.id]||{}).filter(k=>(P.log[p.id][k]||0)>0).sort();
+    const d=p.id===P.active?S:profData(p.id);
+    const learned=Object.values(d.mastered||{}).reduce((a,x)=>a+(Array.isArray(x)?x.length:0),0);
+    const bars=days.map((dt,i)=>{
+      const m=Math.round(secs[i]/60);
+      return `<div class="pbar ${i===6?'now':''}" title="${dkey(dt)}: ${fmtT(secs[i])}"><em>${m||''}</em><i style="height:${secs[i]?Math.max(3,Math.round(secs[i]/max*56)):2}px"></i><span>${DAYN[dt.getDay()]}</span></div>`;
+    }).join('');
+    const del=V.del===p.id
+      ?`<span class="psub">${esc(p.name)} silinsin mi? Süreler ve yıldızlar kaybolur.</span><button class="btn danger" data-a="pdelyes" data-id="${esc(p.id)}">Evet, sil</button><button class="btn alt" data-a="pdelno">Vazgeç</button>`
+      :`<button class="hchip" data-a="pswitch" data-id="${esc(p.id)}">Profile geç</button><button class="hchip" data-a="pdel" data-id="${esc(p.id)}">Sil</button>`;
+    return `<div class="pcard"><div class="phead"><b>${esc(p.name)}</b><span>Bugün <b style="font-size:inherit">${fmtT(secOn(p.id,tk))}</b></span></div>
+      <div class="pbars" aria-label="Son 7 gün, dakika">${bars}</div>
+      <p class="psub">Son 7 gün: ${fmtT(week)}${active?' · Çalışılan günlerde ortalama '+fmtT(week/active):''}<br>⭐ ${d.stars||0} · Öğrenilen kelime: ${learned}${all.length?' · Son çalışma: '+all[all.length-1]:' · Henüz çalışmadı'}</p>
+      <div class="prow2">${del}</div></div>`;
+  }).join('');
+  app.innerHTML=`<h1>Öğretmen paneli</h1>
+  <p class="sub">Bu cihazdaki öğrencilerin çalışma süreleri. Süre, sayfanın açık olduğu ve öğrencinin ekrana dokunduğu zamandır. Bir dakika hareketsiz kalınca sayım durur.</p>
+  ${list.length?`<p class="greet">${list.length} öğrenci · Bugün toplam ${fmtT(totalToday)}</p>${cards}`:'<p class="note">Henüz profil yok. Profiller ekranından öğrenci ekle.</p>'}
+  <div class="row nav" style="justify-content:flex-start"><button class="btn alt" data-a="pexport" ${list.length?'':'disabled'}>${V.csv?'Tabloyu gizle':'Tabloyu dışa aktar'}</button></div>
+  ${V.csv?`<div class="pcard"><p class="psub">Her satır bir öğrencinin bir günüdür.</p><textarea class="csvbox" id="csvbox" readonly>${esc(tsvText())}</textarea>
+    <div class="prow2"><button class="btn" data-a="pcopy">Kopyala</button><button class="btn alt" data-a="pdl">CSV indir</button></div><p class="psub" id="pmsg">${esc(V.msg||'')}</p></div>`:''}
+  <p class="note">Bu panel şifre korumalı değil. Cihazı kullanan herkes tüm öğrencilerin sürelerini görebilir.</p>`;
+}
+document.addEventListener('submit',e=>{if(e.target.id==='pform'){e.preventDefault();addProfile()}});
+
 /* ---------- Söyle: mikrofonla telaffuz denemesi ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
 let rec=null;
@@ -989,7 +1146,7 @@ document.addEventListener('input',e=>{if(e.target.id==='dq')D.q=e.target.value})
 /* ---------- Tıklamalar ---------- */
 const ACT={
   home:()=>go('home'),
-  back:()=>V.name==='lesson'?go('guide'):V.name==='lgame'?go('lesson',{lid:V.lid}):(V.name==='menu'||V.name==='dict'||V.name==='guide')?go('home'):go('menu',{id:V.id}),
+  back:()=>V.name==='lesson'?go('guide'):V.name==='lgame'?go('lesson',{lid:V.lid}):V.name==='teacher'?go('profiles'):(V.name==='menu'||V.name==='dict'||V.name==='guide'||V.name==='profiles')?go('home'):go('menu',{id:V.id}),
   mute:()=>{S.muted=!S.muted;save();setMute();if(S.muted&&canSpeak){try{speechSynthesis.cancel()}catch(e){}}},
   menu:b=>go('menu',{id:b.dataset.id}),
   'menu-back':()=>go('menu',{id:V.id}),
@@ -1023,6 +1180,16 @@ const ACT={
   skip:()=>nextSpell(),
   again:()=>({quiz:startQuiz,match:startMatch,spell:startSpell,speak:startSpeak})[V.name](),
   mic:()=>micToggle(),
+  profiles:()=>go('profiles'),
+  pswitch:b=>{applyProfile(b.dataset.id);go('home')},
+  plogout:()=>{applyProfile(null);go('home')},
+  teacher:()=>go('teacher',{del:null,csv:false,msg:''}),
+  pdel:b=>{V.del=b.dataset.id;render()},
+  pdelno:()=>{V.del=null;render()},
+  pdelyes:b=>{delProfile(b.dataset.id);V.del=null;render()},
+  pexport:()=>{V.csv=!V.csv;V.msg='';render()},
+  pcopy:()=>copyTsv(),
+  pdl:()=>dlCsv(),
   guide:()=>go('guide'),
   lesson:b=>go('lesson',{lid:b.dataset.id}),
   'lesson-back':()=>go('lesson',{lid:V.lid}),
@@ -1055,10 +1222,8 @@ function setMute(){const m=$('#mute');m.textContent=S.muted?'🔇':'🔊';m.setA
 
 $('#starN').textContent=S.stars;
 setMute();
+setWho();
 render();
 </script>
-
-</body>
-</html>
 
 </body></html>
