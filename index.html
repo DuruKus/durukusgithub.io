@@ -296,8 +296,8 @@ const store={
   set(v){try{localStorage.setItem(keyFor(P.active),JSON.stringify(v))}catch(e){}}
 };
 const saved=store.get();
-const S={stars:saved.stars||0,mastered:saved.mastered||{},muted:!!saved.muted,voiceName:saved.voiceName||'',guideDone:Array.isArray(saved.guideDone)?saved.guideDone:[]};
-const save=()=>store.set({stars:S.stars,mastered:S.mastered,muted:S.muted,voiceName:S.voiceName,guideDone:S.guideDone});
+const S={stars:saved.stars||0,mastered:saved.mastered||{},muted:!!saved.muted,voiceName:saved.voiceName||'',guideDone:Array.isArray(saved.guideDone)?saved.guideDone:[],gramDone:Array.isArray(saved.gramDone)?saved.gramDone:[]};
+const save=()=>store.set({stars:S.stars,mastered:S.mastered,muted:S.muted,voiceName:S.voiceName,guideDone:S.guideDone,gramDone:S.gramDone});
 function addStars(n){S.stars+=n;save();$('#starN').textContent=S.stars}
 function master(c,en){const a=S.mastered[c.id]||(S.mastered[c.id]=[]);if(!a.includes(en)){a.push(en);save()}}
 
@@ -372,7 +372,7 @@ let V={name:'home'};
 const cat=()=>ALL.find(c=>c.id===V.id);
 function go(name,props){stopRec();V=Object.assign({name},props||{});render();window.scrollTo(0,0)}
 function render(){
-  ({home,menu,cards,quiz,match,spell,speak,dict,guide,lesson,lgame,profiles,teacher})[V.name]();
+  ({home,menu,cards,quiz,match,spell,speak,dict,guide,lesson,lgame,gram,glesson,gquiz,profiles,teacher})[V.name]();
   $('#back').hidden=V.name==='home';
 }
 
@@ -400,6 +400,7 @@ function home(){
   <p class="sub">Bir konu seç. Kelimeleri dinle, sonra oyunlarla pekiştir.</p>
   <button class="dictbtn" data-a="dict"><span class="ai">🔍</span><span><b>Sözlük</b><small>İstediğin kelimeyi yaz, anlamını ve okunuşunu öğren</small></span></button>
   <button class="dictbtn" data-a="guide"><span class="ai">🗣️</span><span><b>Telaffuz Rehberi</b><small>Zor İngilizce sesleri örneklerle öğren, dinle ve dene</small></span></button>
+  <button class="dictbtn" data-a="gram"><span class="ai">📘</span><span><b>Gramer</b><small>İngilizce kuralları basit örneklerle öğren ve mini testle dene</small></span></button>
   <div class="grid cats">${CATS.map(tileHtml).join('')}</div>
   <h2 class="h2">En çok kullanılan ${TOPW.length} kelime</h2>
   <p class="sub">Her seviyede 50 kelime ve örnek cümle var. Sonraki bölümlerde kelimeler giderek zorlaşır. Şimdiye kadar ${learned} / ${TOPW.length} kelimeyi öğrendin.</p>
@@ -730,6 +731,179 @@ function sayPair(a,b){
     [a,b].forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';if(voice)u.voice=voice;u.rate=.7;speechSynthesis.speak(u)});
   }catch(e){}
 }
+/* ---------- Gramer: basit örneklerle konu anlatımı ve mini testler ----------
+   q: [soru, doğru cevap, yanlış1, yanlış2, açıklama]  (seçenekler oyunda karıştırılır) */
+const GRAM=[
+{id:'g-be',title:'am / is / are',tag:'Olmak fiili',sym:'am',hue:'#2D8CF0',
+ intro:'İngilizcede "-im, -sin, -dir" anlamını am, is, are verir. Cümlede mutlaka bir tanesi olur. Türkçede bu ek kelimenin sonuna eklenir, İngilizcede ise ayrı bir kelimedir.',
+ rules:[['I → am','I am Ali. (Ben Ali\'yim.)'],['he / she / it → is','She is happy. (O mutlu.)'],['you / we / they → are','We are friends. (Biz arkadaşız.)'],['Olumsuz: not ekle','He is not tall. İkisi kısa: isn\'t, aren\'t.'],['Soru: fiili öne al','Are you ready? (Hazır mısın?)']],
+ ex:[['I am nine years old.','Ben dokuz yaşındayım.'],['My mother is a teacher.','Annem öğretmendir.'],['The apples are red.','Elmalar kırmızıdır.'],['Is it a cat?','O bir kedi mi?']],
+ mistake:'"I is happy" ya da "He are tall" demeyin. I ile am, he/she/it ile is, diğerleriyle are gelir.',
+ q:[['She ___ my sister.','is','am','are','she (o) ile is kullanılır.'],['I ___ ten years old.','am','is','are','I ile her zaman am kullanılır.'],['They ___ at school.','are','is','am','they (onlar) ile are kullanılır.'],['___ you hungry?','Are','Is','Am','you ile are kullanılır. Soruda fiil öne gelir.'],['The dog ___ not big.','is','are','am','The dog tek bir şey, yani it demektir. it ile is gelir.']]},
+{id:'g-aan',title:'a / an',tag:'Tek bir şey',sym:'a/an',hue:'#2FB36D',
+ intro:'Tek bir şeyden söz ederken önüne a ya da an koyarız. Türkçedeki "bir" gibidir.',
+ rules:[['Sessiz sesle başlayana: a','a book, a dog, a table'],['Sesli sesle başlayana: an','an apple, an egg, an orange (a, e, i, o, u sesleri)'],['Sese bak, harfe değil','an hour (h okunmaz), a university (ilk ses "yu")'],['Çoğul isimle kullanılmaz','a cats yanlış. Doğrusu: cats ya da a cat.']],
+ ex:[['I have a pencil.','Bir kalemim var.'],['She eats an apple.','O bir elma yiyor.'],['It is an old car.','O eski bir araba.'],['He is a good boy.','O iyi bir çocuk.']],
+ mistake:'Kelimenin ilk harfine değil ilk sesine bakın. "an old car" ama "a new car". Sıfat varsa a/an sıfata göre seçilir.',
+ q:[['I see ___ elephant.','an','a','the','elephant sesli sesle başlar (e).'],['She has ___ dog.','a','an','two','dog sessiz sesle başlar (d).'],['He eats ___ orange.','an','a','some','orange sesli sesle başlar (o).'],['It is ___ big house.','a','an','are','Sıfat big sessiz sesle başlar, sıfata göre a gelir.'],['I wait for ___ hour.','an','a','one','hour kelimesinde h okunmaz, ilk ses sesli. Bu yüzden an gelir.']]},
+{id:'g-plural',title:'Çoğul isimler',tag:'-s ve -es',sym:'-s',hue:'#E3A908',
+ intro:'Birden fazla şeyi anlatmak için ismin sonuna çoğunlukla -s ekleriz. Türkçedeki -ler / -lar gibidir ama her zaman aynı ek gelir.',
+ rules:[['Çoğu isim: -s','cat → cats, book → books'],['s, x, ch, sh ile bitenler: -es','bus → buses, box → boxes, dish → dishes'],['Sessiz + y: y yerine -ies','baby → babies, city → cities'],['Düzensizler değişir','man → men, child → children, foot → feet, mouse → mice'],['Hem tekil hem çoğul','sheep → sheep, fish → fish']],
+ ex:[['I have two brothers.','İki erkek kardeşim var.'],['The boxes are heavy.','Kutular ağır.'],['Three babies are sleeping.','Üç bebek uyuyor.'],['The children play outside.','Çocuklar dışarıda oynuyor.']],
+ mistake:'"Two childs" demeyin. child düzensizdir, çoğulu children. Sayıdan sonra isim çoğul olur: two cats.',
+ q:[['One box, two ___.','boxes','boxs','boxies','x ile biten isimlere -es eklenir.'],['One baby, two ___.','babies','babys','babyes','Sessiz harf + y ile biten isimlerde y düşer, -ies gelir.'],['One child, two ___.','children','childs','childes','child düzensiz bir isimdir.'],['One book, three ___.','books','bookes','bookies','Çoğu isme sadece -s eklenir.'],['I see five ___ in the tree.','birds','bird','birdes','Beş tane olduğu için isim çoğul olur.']]},
+{id:'g-this',title:'this / that / these / those',tag:'İşaret sözcükleri',sym:'this',hue:'#F28C28',
+ intro:'Bir şeyi göstermek için kullanırız. Yakındaki şeye this/these, uzaktaki şeye that/those deriz.',
+ rules:[['this → yakın, tek','This is my pen. (Bu benim kalemim.)'],['these → yakın, çok','These are my shoes. (Bunlar benim ayakkabılarım.)'],['that → uzak, tek','That is a bird. (Şu bir kuş.)'],['those → uzak, çok','Those are clouds. (Şunlar bulut.)']],
+ ex:[['This apple is sweet.','Bu elma tatlı.'],['These books are new.','Bu kitaplar yeni.'],['That house is big.','Şu ev büyük.'],['Those children are happy.','Şu çocuklar mutlu.']],
+ mistake:'Çoğul isimle this/that kullanılmaz. "This books" yanlış, "These books" doğru.',
+ q:[['___ is my bag. (elimde)','This','These','Those','Elindeki tek bir şey için this kullanılır.'],['___ are my friends. (yanımda, çok kişi)','These','This','That','Yakındaki çok kişi için these kullanılır.'],['Look at ___ bird over there!','that','this','these','Orada, uzakta tek bir kuş için that kullanılır.'],['___ cars over there are fast.','Those','That','This','Uzaktaki çok şey için those kullanılır.'],['___ cookies are for you. (elimde)','These','This','That','cookies çoğul ve yakında. these kullanılır.']]},
+{id:'g-pron',title:'I, you, he... ve my, your...',tag:'Zamirler ve iyelik',sym:'I/my',hue:'#E8505B',
+ intro:'Kim olduğunu söylemek için I, you, he gibi zamirler kullanırız. "Benim, senin" demek için my, your gibi iyelik sözcükleri kullanırız ve bunlar isimden önce gelir.',
+ rules:[['I → my','I have a ball. This is my ball.'],['you → your','Is this your bag?'],['he → his, she → her','He loves his dog. She loves her cat.'],['it → its','The bird cleans its wings.'],['we → our, they → their','We like our school. They like their teacher.']],
+ ex:[['My name is Ece.','Benim adım Ece.'],['He plays with his friends.','O arkadaşlarıyla oynuyor.'],['She likes her new shoes.','Yeni ayakkabılarını seviyor.'],['They love their garden.','Bahçelerini seviyorlar.']],
+ mistake:'Erkek için his, kız için her kullanılır. "Ali has his book", "Ayşe has her book". its kısaltması it\'s (it is) ile karışmasın.',
+ q:[['I like ___ new bike.','my','me','I','İsimden önce iyelik sözcüğü gelir: my.'],['Ayşe loves ___ mother.','her','his','their','Ayşe bir kız. Kız için her kullanılır.'],['Ali and Can play with ___ ball.','their','them','they','İki kişi olduğu için their (onların) gelir.'],['We clean ___ room.','our','we','us','we ile iyelik sözcüğü our olur.'],['Is this ___ pencil? (karşındakine)','your','you','yours','Karşındakinin eşyası için your kullanılır.']]},
+{id:'g-have',title:'have / has',tag:'Sahip olmak',sym:'has',hue:'#9B5DE5',
+ intro:'"Var / sahibim" anlamında have ya da has kullanırız. Türkçede "bende bir kedi var" deriz, İngilizcede "I have a cat" deriz.',
+ rules:[['I / you / we / they → have','I have a bike. They have two dogs.'],['he / she / it → has','She has a red hat.'],['Olumsuz: do not / does not','I do not have a pen. He does not have a pen.'],['Soru: Do / Does','Do you have a pet? Does she have a pet?']],
+ ex:[['I have a little sister.','Küçük bir kız kardeşim var.'],['He has a new bag.','Onun yeni bir çantası var.'],['We have a big garden.','Bizim büyük bir bahçemiz var.'],['Does she have a cat?','Onun kedisi var mı?']],
+ mistake:'"He have" demeyin. he, she, it ile has kullanılır. Olumsuz ve soruda does varsa fiil yine have olur: "She does not have".',
+ q:[['She ___ a blue pencil.','has','have','haves','she ile has kullanılır.'],['I ___ two brothers.','have','has','having','I ile have kullanılır.'],['They ___ a big house.','have','has','is','they ile have kullanılır.'],['The cat ___ four legs.','has','have','are','The cat tek bir şey, yani it demektir. it ile has gelir.'],['Does he ___ a bike?','have','has','having','Does varsa fiil yalın hâlde kalır: have.']]},
+{id:'g-pres',title:'Geniş zaman',tag:'Her gün yaptıklarımız',sym:'V-s',hue:'#12A5A5',
+ intro:'Her gün ya da sık sık yaptığımız şeyleri anlatmak için geniş zamanı kullanırız. Fiil yalın kalır, ama he / she / it ile fiilin sonuna -s ya da -es gelir.',
+ rules:[['I / you / we / they: yalın fiil','I play football. They like pizza.'],['he / she / it: fiil + s','He plays football. She likes pizza.'],['s, sh, ch, x, o ile biten: -es','she watches TV, he goes home, it fixes'],['Sessiz + y: -ies','study → studies, fly → flies'],['Sık kullanılan zarflar','always, usually, often, sometimes, never, every day']],
+ ex:[['I get up at seven.','Yedide kalkarım.'],['She walks to school.','O okula yürüyerek gider.'],['My dad watches the news.','Babam haberleri izler.'],['The baby sleeps a lot.','Bebek çok uyur.']],
+ mistake:'"She play" demeyin, "She plays" deyin. he, she, it ile fiile -s eklemeyi unutmayın.',
+ q:[['He ___ milk every day.','drinks','drink','drinking','he ile fiile -s eklenir.'],['They ___ to school by bus.','go','goes','going','they ile fiil yalın kalır.'],['She ___ TV after dinner.','watches','watch','watchs','ch ile biten fiillere -es eklenir.'],['My sister ___ English.','studies','studys','study','Sessiz + y ile biten fiilde y düşer, -ies gelir.'],['I ___ my teeth every morning.','brush','brushes','brushing','I ile fiil yalın kalır.']]},
+{id:'g-do',title:'do not / does not ve soru',tag:'Geniş zaman olumsuz ve soru',sym:'do?',hue:'#EE6FA0',
+ intro:'Geniş zamanda olumsuz cümle ve soru yapmak için yardımcı fiil do ya da does kullanırız. Bu durumda asıl fiil yalın hâle döner.',
+ rules:[['Olumsuz: do not (don\'t)','I don\'t like fish. They don\'t play.'],['he / she / it: does not (doesn\'t)','She doesn\'t like fish.'],['Soru: Do / Does + özne + fiil','Do you like fish? Does he play football?'],['Does varsa fiilde -s olmaz','Does she like it? (likes değil)'],['Kısa cevap','Yes, I do. No, he doesn\'t.']],
+ ex:[['I do not eat meat.','Et yemem.'],['He does not play chess.','O satranç oynamaz.'],['Do you have a pet?','Evcil hayvanın var mı?'],['Does she live here?','O burada mı yaşıyor?']],
+ mistake:'"Does she likes?" yanlış. does zaten -s işini yapar, fiil yalın kalır: "Does she like?"',
+ q:[['She ___ like cold milk.','does not','do not','is not','she ile does not kullanılır.'],['___ you play the piano?','Do','Does','Are','you ile Do kullanılır.'],['Does he ___ football?','play','plays','playing','Does varsa fiil yalın kalır.'],['We ___ eat fish.','do not','does not','not','we ile do not kullanılır.'],['___ your sister like cats?','Does','Do','Is','your sister, she demektir. she ile Does gelir.']]},
+{id:'g-imp',title:'Emir cümleleri',tag:'Yap / Yapma',sym:'!',hue:'#B5651D',
+ intro:'Birine bir şey yapmasını söylerken emir cümlesi kullanırız. Özne söylenmez, cümle doğrudan fiille başlar.',
+ rules:[['Fiille başla','Open the door. (Kapıyı aç.)'],['Nazik olmak için please ekle','Please sit down. (Lütfen otur.)'],['Yapma demek için Don\'t','Don\'t run in the hall. (Koridorda koşma.)'],['Birlikte yapalım: Let\'s','Let\'s play a game. (Hadi oyun oynayalım.)']],
+ ex:[['Listen to your teacher.','Öğretmenini dinle.'],['Please close the window.','Lütfen pencereyi kapat.'],['Don\'t touch the fire.','Ateşe dokunma.'],['Let\'s go to the park.','Hadi parka gidelim.']],
+ mistake:'Emir cümlesinde "You" demeye gerek yoktur. "Open the book" yeterlidir. Olumsuz için "Not open" değil "Don\'t open" deriz.',
+ q:[['___ your hands before lunch.','Wash','Washes','Washing','Emir cümlesi yalın fiille başlar.'],['___ talk in the library.','Don\'t','Not','Doesn\'t','Yasak için Don\'t + fiil kullanılır.'],['___ sing a song together!','Let\'s','Lets not','Let','Birlikte yapmayı önerirken Let\'s kullanılır.'],['___ sit down, please.','Please','Does','Are','"Please sit down" nazik bir emirdir.'],['___ the board, children.','Look at','Looks at','Looking at','Emirde fiil yalın kalır: Look at.']]},
+{id:'g-cont',title:'Şimdiki zaman',tag:'Şu anda yapılan',sym:'-ing',hue:'#5C6BC0',
+ intro:'Tam şu anda yapılan işleri anlatmak için am / is / are ve fiil + -ing kullanırız. Türkçedeki "-iyor" ekine benzer.',
+ rules:[['am / is / are + fiil-ing','I am reading. She is eating. They are running.'],['Çoğu fiile direkt -ing','play → playing, eat → eating'],['e ile biten: e düşer','make → making, write → writing'],['Tek heceli kısa fiil: son harf ikilenir','run → running, sit → sitting, swim → swimming'],['Zaman ipuçları','now, right now, at the moment, look!']],
+ ex:[['I am drawing a picture.','Bir resim çiziyorum.'],['He is sleeping now.','O şimdi uyuyor.'],['We are playing in the garden.','Bahçede oynuyoruz.'],['Is it raining?','Yağmur yağıyor mu?']],
+ mistake:'"I reading" ya da "She is read" demeyin. am/is/are ve -ing birlikte gelmelidir: "I am reading".',
+ q:[['Look! The baby ___.','is smiling','smiles','smile','Look! şu anı gösterir. is + fiil-ing kullanılır.'],['They ___ football now.','are playing','plays','playing','they ile are + fiil-ing gelir.'],['I am ___ a letter.','writing','writeing','write','e ile biten fiilde e düşer, -ing eklenir.'],['The dog is ___ in the garden.','running','runing','runs','run fiilinde son harf ikilenir: running.'],['She ___ her homework now.','is doing','does','do','now (şimdi) ile şimdiki zaman kullanılır.']]},
+{id:'g-can',title:'can / can\'t',tag:'Yapabilmek',sym:'can',hue:'#2D8CF0',
+ intro:'Bir şeyi yapabildiğimizi ya da yapamadığımızı anlatmak için can kullanırız. Can\'den sonra fiil yalın gelir ve hiç -s almaz.',
+ rules:[['can + fiil','I can swim. (Yüzebilirim.)'],['Olumsuz: cannot / can\'t','He can\'t fly. (O uçamaz.)'],['Soru: Can + özne + fiil','Can you help me? (Bana yardım edebilir misin?)'],['Her özneyle aynı','She can sing. (cans değil)']],
+ ex:[['I can ride a bike.','Bisiklete binebilirim.'],['A fish can swim.','Balık yüzebilir.'],['She can\'t see the board.','O tahtayı göremiyor.'],['Can I open the window?','Pencereyi açabilir miyim?']],
+ mistake:'"She cans" ya da "He can plays" demeyin. can her özneyle aynıdır ve ardından yalın fiil gelir: "He can play".',
+ q:[['Birds ___ fly.','can','cans','are','can her özneyle aynıdır.'],['She can ___ the piano.','play','plays','playing','can\'den sonra yalın fiil gelir.'],['I ___ swim. (yüzemem)','can\'t','don\'t','not can','Yapamamak için can\'t kullanılır.'],['___ you help me?','Can','Do','Are','Yapabilir misin sorusu Can ile başlar.'],['He ___ speak English.','can','cans','is can','can her özneyle aynı kalır.']]},
+{id:'g-there',title:'there is / there are',tag:'Var / yok',sym:'there',hue:'#2FB36D',
+ intro:'Bir yerde bir şeyin var olduğunu söylemek için there is ya da there are kullanırız. Tek şey için is, birden fazla şey için are gelir.',
+ rules:[['there is + tek şey','There is a cat on the sofa.'],['there are + çok şey','There are three cats in the garden.'],['Olumsuz: not ekle','There isn\'t a bank here. There aren\'t any chairs.'],['Soru: Is there / Are there','Is there a park near here? Are there any books?']],
+ ex:[['There is a book on the table.','Masanın üstünde bir kitap var.'],['There are two birds in the tree.','Ağaçta iki kuş var.'],['Is there milk in the fridge?','Buzdolabında süt var mı?'],['There aren\'t any apples.','Hiç elma yok.']],
+ mistake:'Seçimi yaptıran, arkasından gelen isimdir. "There is two cats" yanlış, "There are two cats" doğrudur.',
+ q:[['There ___ a dog in the garden.','is','are','am','a dog tek bir şeydir, is kullanılır.'],['There ___ five apples in the bag.','are','is','am','five apples çoktur, are kullanılır.'],['___ there a bank near here?','Is','Are','Do','a bank tek olduğu için Is there kullanılır.'],['There ___ any milk. (yok)','isn\'t','aren\'t','don\'t','milk sayılamayan bir isimdir. isn\'t kullanılır.'],['___ there two chairs in the room?','Are','Is','Does','two chairs çoktur, Are there kullanılır.']]},
+{id:'g-prep',title:'in / on / under...',tag:'Yer bildiren sözcükler',sym:'in',hue:'#E3A908',
+ intro:'Bir şeyin nerede olduğunu anlatmak için yer edatları kullanırız. İsmin önüne gelirler.',
+ rules:[['in → içinde','The ball is in the box.'],['on → üstünde (temas)','The book is on the table.'],['under → altında','The cat is under the chair.'],['next to → yanında','The school is next to the park.'],['behind / in front of → arkasında / önünde','The tree is behind the house.'],['between → arasında','The bank is between the shop and the school.']],
+ ex:[['My bag is under the desk.','Çantam sıranın altında.'],['The bird is on the roof.','Kuş çatının üstünde.'],['The cat is in the box.','Kedi kutunun içinde.'],['I sit next to Ali.','Ali\'nin yanında oturuyorum.']],
+ mistake:'on temas hâlinde üst anlamı taşır. Masanın üstünde duran kitap on the table, havada asılı lamba ise above the table olur.',
+ q:[['The pencil is ___ the box. (içinde)','in','on','under','İçinde demek için in kullanılır.'],['The cat is sleeping ___ the bed. (altında)','under','on','between','Altında demek için under kullanılır.'],['The book is ___ the table. (üstünde)','on','in','behind','Yüzeyin üstünde duran şey için on kullanılır.'],['I sit ___ my best friend. (yanında)','next to','between','under','Yanında demek için next to kullanılır.'],['The park is ___ the shop and the school.','between','under','on','İkisinin arasında demek için between kullanılır.']]},
+{id:'g-was',title:'was / were',tag:'Geçmişte olmak',sym:'was',hue:'#F28C28',
+ intro:'Geçmişte "idi" demek için was ya da were kullanırız. am ve is yerine was, are yerine were gelir.',
+ rules:[['I / he / she / it → was','I was tired. She was at home.'],['you / we / they → were','We were in Izmir.'],['Olumsuz: was not (wasn\'t), were not (weren\'t)','He wasn\'t at school.'],['Soru: Was / Were öne gelir','Were you at home? Was it cold?'],['Zaman ipuçları','yesterday, last week, in 2020, two days ago']],
+ ex:[['I was ill yesterday.','Dün hastaydım.'],['The film was great.','Film harikaydı.'],['They were at the park.','Parktaydılar.'],['Were you hungry?','Aç mıydın?']],
+ mistake:'"They was" demeyin. they, we ve you ile were kullanılır.',
+ q:[['Yesterday I ___ at home.','was','were','am','I ile geçmişte was kullanılır.'],['We ___ in London last year.','were','was','are','we ile geçmişte were kullanılır.'],['It ___ very cold last night.','was','were','is','it ile was kullanılır.'],['___ you at school yesterday?','Were','Was','Are','you ile Were kullanılır.'],['The children ___ happy.','were','was','am','The children çoktur, were kullanılır.']]},
+{id:'g-past',title:'Geçmiş zaman',tag:'-ed ve düzensiz fiiller',sym:'-ed',hue:'#E8505B',
+ intro:'Geçmişte olmuş ve bitmiş işleri anlatmak için geçmiş zamanı kullanırız. Düzenli fiillere -ed ekleriz. Düzensiz fiillerin ise kendi geçmiş hâlleri vardır ve bunları ezberlemek gerekir.',
+ rules:[['Düzenli fiil: + ed','play → played, walk → walked'],['e ile biten: + d','like → liked, dance → danced'],['Sessiz + y: ied','study → studied, cry → cried'],['Düzensiz fiiller','go → went, eat → ate, see → saw, have → had, make → made'],['Olumsuz ve soru: did','I did not go. Did you go? (Fiil yalın kalır.)']],
+ ex:[['I played football yesterday.','Dün futbol oynadım.'],['She went to the park.','O parka gitti.'],['We ate pizza last night.','Dün gece pizza yedik.'],['Did you see the film?','Filmi gördün mü?']],
+ mistake:'"I did went" demeyin. did kullandığınızda fiil yalın kalır: "I did not go", "Did you go?". Ayrıca "goed" değil "went" deriz.',
+ q:[['Yesterday I ___ to school.','walked','walk','walks','Yesterday geçmişi gösterir. Fiile -ed eklenir.'],['She ___ to the zoo last week.','went','goed','go','go düzensiz bir fiildir, geçmişi went.'],['We ___ pizza for dinner.','ate','eated','eat','eat düzensiz bir fiildir, geçmişi ate.'],['Did you ___ the film?','see','saw','seen','Did varsa fiil yalın kalır.'],['I did not ___ my homework.','do','did','done','did not varsa fiil yalın kalır.']]},
+{id:'g-future',title:'will / going to',tag:'Gelecek',sym:'will',hue:'#9B5DE5',
+ intro:'Gelecekte olacak şeyleri anlatmak için will ya da be going to kullanırız. Her ikisinden sonra yalın fiil gelir.',
+ rules:[['will + fiil','It will rain tomorrow. (Yarın yağmur yağacak.)'],['Olumsuz: will not (won\'t)','I won\'t be late.'],['am / is / are going to + fiil','I am going to visit my aunt. (Planım var.)'],['Zaman ipuçları','tomorrow, next week, soon, tonight, next year']],
+ ex:[['I will help you.','Sana yardım edeceğim.'],['She is going to buy a bike.','O bir bisiklet alacak.'],['It will be sunny tomorrow.','Yarın güneşli olacak.'],['We are going to play chess.','Satranç oynayacağız.']],
+ mistake:'"She wills go" ya da "will goes" demeyin. will her özneyle aynıdır, ardından yalın fiil gelir.',
+ q:[['Tomorrow I ___ visit my grandma.','will','am','did','Tomorrow geleceği gösterir. will + yalın fiil gelir.'],['She is going to ___ a cake.','make','makes','making','going to\'dan sonra yalın fiil gelir.'],['They ___ come to the party.','will','are','was','will her özneyle aynıdır.'],['I ___ be late. (olmayacağım)','won\'t','don\'t','isn\'t','will not kısaltması won\'t\'tır.'],['We ___ going to swim.','are','is','will','we ile are going to kullanılır.']]},
+{id:'g-comp',title:'Karşılaştırma',tag:'-er ve more',sym:'-er',hue:'#12A5A5',
+ intro:'İki şeyi karşılaştırırken sıfata -er ekleriz ve than ("-den daha") kullanırız. Uzun sıfatlarda ise more kullanırız. En üstünü söylemek için de -est ya da most kullanırız.',
+ rules:[['Kısa sıfat: -er than','tall → taller than, fast → faster than'],['e ile biten: -r','nice → nicer, large → larger'],['Sessiz + y: -ier','happy → happier, easy → easier'],['Uzun sıfat: more … than','more beautiful than, more difficult than'],['En üstün: the -est / the most','the tallest, the most beautiful'],['Düzensizler','good → better → the best, bad → worse → the worst']],
+ ex:[['An elephant is bigger than a horse.','Fil attan daha büyüktür.'],['This bag is heavier than that one.','Bu çanta şundan daha ağır.'],['Maths is more difficult than art.','Matematik resimden daha zor.'],['She is the tallest girl in class.','O sınıftaki en uzun boylu kız.']],
+ mistake:'"More taller" demeyin. Ya -er ya da more kullanılır. İkisi birlikte gelmez. "Good" için "gooder" değil "better" deriz.',
+ q:[['A giraffe is ___ than a dog.','taller','more tall','tallest','Kısa sıfata -er eklenir, ardından than gelir.'],['This book is ___ than that one.','more interesting','interestinger','most interesting','Uzun sıfatta more kullanılır.'],['Today is ___ than yesterday. (happy)','happier','more happy','happyer','Sessiz + y ile biten sıfatta y düşer, -ier gelir.'],['He is the ___ boy in the class. (fast)','fastest','faster','most fast','En üstünlük için the + -est kullanılır.'],['My new phone is ___ than my old one. (good)','better','gooder','more good','good düzensizdir: good → better → best.']]},
+{id:'g-wh',title:'Soru sözcükleri',tag:'What, where, who...',sym:'wh?',hue:'#EE6FA0',
+ intro:'Bilgi öğrenmek için cümlenin başına soru sözcüğü koyarız. Soru sözcüğünün ardından yardımcı fiil (do, does, is, are, can...) gelir.',
+ rules:[['What → ne','What is your name?'],['Where → nerede','Where do you live?'],['Who → kim','Who is she?'],['When → ne zaman','When does the film start?'],['Why → neden (cevap: because)','Why are you sad? Because I lost my toy.'],['How → nasıl','How are you? How old are you?'],['How many → kaç tane','How many apples do you have?']],
+ ex:[['What is this?','Bu nedir?'],['Where is my bag?','Çantam nerede?'],['Who is your teacher?','Öğretmenin kim?'],['How many pencils do you have?','Kaç kalemin var?']],
+ mistake:'Soru sözcüğünden sonra düz cümle gelmez. "Where you live?" yanlış, "Where do you live?" doğrudur.',
+ q:[['___ is your birthday? (ne zaman)','When','Where','Who','Zamanı sormak için When kullanılır.'],['___ do you live? (nerede)','Where','What','Why','Yeri sormak için Where kullanılır.'],['___ is that man? (kim)','Who','When','How','Kişiyi sormak için Who kullanılır.'],['___ are you late? Because I missed the bus.','Why','Who','Where','Cevap because ile başlıyorsa soru Why ile sorulur.'],['___ apples do you want?','How many','How much','What','Sayılabilen çoğul isimle How many kullanılır.']]},
+{id:'g-some',title:'some / any',tag:'Biraz, hiç',sym:'some',hue:'#B5651D',
+ intro:'Miktar belirtmek için some ve any kullanırız. Bunlar sayılabilen çoğul isimlerle ve sayılamayan isimlerle (su, süt, şeker gibi) kullanılır.',
+ rules:[['Olumlu cümle: some','I have some apples. She drinks some milk.'],['Olumsuz cümle: not … any','I don\'t have any apples.'],['Soru: genelde any','Do you have any water?'],['İkram ya da rica: some','Would you like some tea? Can I have some water?']],
+ ex:[['There are some pens on the desk.','Masanın üstünde birkaç kalem var.'],['I don\'t have any money.','Hiç param yok.'],['Do you have any brothers?','Hiç erkek kardeşin var mı?'],['Would you like some cake?','Biraz pasta ister misin?']],
+ mistake:'Olumsuz cümlede some değil any kullanılır. "I don\'t have some friends" yanlış, "I don\'t have any friends" doğrudur.',
+ q:[['I have ___ books.','some','any','a','Olumlu cümlede some kullanılır.'],['She doesn\'t have ___ sisters.','any','some','a','Olumsuz cümlede any kullanılır.'],['Do you have ___ milk?','any','some','an','Soruda genelde any kullanılır.'],['There is ___ water in the glass.','some','any','many','Olumlu cümlede some kullanılır.'],['Would you like ___ juice?','some','any','a','İkramda some kullanılır.']]}
+];
+
+function gram(){
+  app.innerHTML=`<h1>Gramer</h1>
+  <p class="sub">Her konuda kısa bir anlatım, örnek cümleler ve 5 soruluk mini test var. Örnekleri dinleyebilirsin. Tamamlanan: ${S.gramDone.length} / ${GRAM.length}</p>
+  <div class="grid cats">${GRAM.map(g=>`<button class="tile" style="--h:${g.hue}" data-a="glesson" data-id="${g.id}">
+    <span class="ico gsym">${esc(g.sym)}</span><span class="tn">${esc(g.title)}</span><span class="te">${esc(g.tag)}</span>
+    <span class="tp">${S.gramDone.includes(g.id)?'✓ Tamamlandı':'Anlatım ve mini test'}</span></button>`).join('')}</div>`;
+}
+function glesson(){
+  const g=GRAM.find(x=>x.id===V.gid);
+  const rules=g.rules.map(r=>`<div class="wrow"><div class="wmain"><b>${esc(r[0])}</b><small>${esc(r[1])}</small></div></div>`).join('');
+  const ex=g.ex.map(e=>`<div class="wrow"><div class="wmain"><b>${esc(e[0])}</b><small>${esc(e[1])}</small></div>
+    <div class="wbtns"><button class="hchip" data-a="lsay" data-w="${esc(e[0])}" aria-label="Dinle">🔊</button><button class="hchip" data-a="lsay" data-r="slow" data-w="${esc(e[0])}" aria-label="Yavaş dinle">🐢</button></div></div>`).join('');
+  app.innerHTML=`<div class="lhead" style="--h:${g.hue}"><span class="big">${esc(g.sym)}</span><div><h1>${esc(g.title)}</h1><span class="tagchip" style="--h:${g.hue}">${esc(g.tag)}</span></div></div>
+  <div class="gcard"><p>${esc(g.intro)}</p></div>
+  <h2 class="h2">Kurallar</h2><div class="wlist">${rules}</div>
+  <h2 class="h2">Örnek cümleler</h2><div class="wlist">${ex}</div>
+  <h2 class="h2">Dikkat!</h2><div class="gcard warn"><p>${esc(g.mistake)}</p></div>
+  <div class="row nav"><button class="btn big" data-a="gq-start">📝 Mini testi çöz</button></div>`;
+}
+function startGQuiz(gid){
+  const g=GRAM.find(x=>x.id===gid);if(!g)return;
+  const qs=shuffle(g.q.slice()).map(q=>({p:q[0],a:q[1],opts:shuffle([q[1],q[2],q[3]]),why:q[4]}));
+  V={name:'gquiz',gid,qs,i:0,score:0,ans:null};render();window.scrollTo(0,0);
+}
+function gquiz(){
+  const g=GRAM.find(x=>x.id===V.gid),n=V.qs.length;
+  if(V.i>=n){
+    const r=V.score===n?3:V.score>=n*.7?2:V.score>0?1:0,pass=V.score>=Math.ceil(n*.8);
+    sfx.win();
+    if(pass&&!S.gramDone.includes(V.gid)){S.gramDone.push(V.gid);save()}
+    app.innerHTML=`<div class="flash result"><div class="big-stars" aria-label="${r} yıldız">${stars(r,3)}</div><h1>${V.score} / ${n} doğru</h1>
+      <p>${pass?'Harika! Bu konuyu tamamladın.':'Anlatımı bir kez daha oku, örnekleri dinle ve tekrar dene.'}</p>
+      <div class="row"><button class="btn" data-a="gq-start">Tekrar çöz</button><button class="btn alt" data-a="glesson-back">Konuya dön</button></div></div>`;
+    return;
+  }
+  const q=V.qs[V.i];
+  app.innerHTML=`<div class="top" style="--h:${g.hue}"><span class="chip">Soru ${V.i+1} / ${n}</span><span class="bar wide"><i style="width:${V.i/n*100}%"></i></span></div>
+  <div class="flash"><p class="q">${esc(q.p)}</p></div>
+  <div class="grid opts">${q.opts.map((o,k)=>`<button class="opt" data-a="gans" data-k="${k}">${esc(o)}</button>`).join('')}</div><div id="fb"></div>`;
+}
+function gAnswer(k){
+  if(V.ans!==null)return;
+  V.ans=k;
+  const q=V.qs[V.i],ok=q.opts[k]===q.a;
+  document.querySelectorAll('.opt').forEach((el,j)=>{
+    el.disabled=true;
+    if(q.opts[j]===q.a)el.classList.add('ok');else if(j===k)el.classList.add('no');
+  });
+  if(ok){V.score++;addStars(1);sfx.ok()}else sfx.no();
+  $('#fb').innerHTML=`<div class="fb ${ok?'good':'bad'}"><div><b>${ok?'Doğru! +1 ⭐':'Bu sefer olmadı'}</b><span>${esc(q.why)}</span></div>
+    <button class="btn" data-a="gnext">${V.i===V.qs.length-1?'Sonucu gör':'Devam →'}</button></div>`;
+  if(ok){const full=q.p.replace('___',q.a).replace(/\s*\(.*?\)\s*$/,'');say(full)}
+}
+
 function guide(){
   app.innerHTML=`<h1>Telaffuz Rehberi</h1>
   <p class="sub">Türkçe konuşanların en çok zorlandığı İngilizce sesler. Her derste anlatım, örnek kelimeler ve dinleme oyunu var. Okunuşlar ABD İngilizcesine göredir.</p>
@@ -812,6 +986,7 @@ function setWho(){
 function loadInto(d){
   S.stars=d.stars||0;S.mastered=d.mastered||{};S.muted=!!d.muted;S.voiceName=d.voiceName||'';
   S.guideDone=Array.isArray(d.guideDone)?d.guideDone:[];
+  S.gramDone=Array.isArray(d.gramDone)?d.gramDone:[];
   $('#starN').textContent=S.stars;setMute();pickVoice();setWho();
 }
 function applyProfile(id){save();P.active=id;saveP();loadInto(profData(id))}
@@ -1157,7 +1332,7 @@ document.addEventListener('input',e=>{if(e.target.id==='dq')D.q=e.target.value})
 /* ---------- Tıklamalar ---------- */
 const ACT={
   home:()=>go('home'),
-  back:()=>V.name==='lesson'?go('guide'):V.name==='lgame'?go('lesson',{lid:V.lid}):V.name==='teacher'?go('profiles'):(V.name==='menu'||V.name==='dict'||V.name==='guide'||V.name==='profiles')?go('home'):go('menu',{id:V.id}),
+  back:()=>V.name==='glesson'?go('gram'):V.name==='gquiz'?go('glesson',{gid:V.gid}):V.name==='lesson'?go('guide'):V.name==='lgame'?go('lesson',{lid:V.lid}):V.name==='teacher'?go('profiles'):(V.name==='menu'||V.name==='dict'||V.name==='guide'||V.name==='gram'||V.name==='profiles')?go('home'):go('menu',{id:V.id}),
   mute:()=>{S.muted=!S.muted;save();setMute();if(S.muted&&canSpeak){try{speechSynthesis.cancel()}catch(e){}}},
   menu:b=>go('menu',{id:b.dataset.id}),
   'menu-back':()=>go('menu',{id:V.id}),
@@ -1202,6 +1377,12 @@ const ACT={
   pcopy:()=>copyTsv(),
   pdl:()=>dlCsv(),
   guide:()=>go('guide'),
+  gram:()=>go('gram'),
+  glesson:b=>go('glesson',{gid:b.dataset.id}),
+  'glesson-back':()=>go('glesson',{gid:V.gid}),
+  'gq-start':()=>startGQuiz(V.gid),
+  gans:b=>gAnswer(+b.dataset.k),
+  gnext:()=>{V.i++;V.ans=null;render();window.scrollTo(0,0)},
   lesson:b=>go('lesson',{lid:b.dataset.id}),
   'lesson-back':()=>go('lesson',{lid:V.lid}),
   lsay:b=>say(b.dataset.w,b.dataset.r==='slow'?.5:undefined),
