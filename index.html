@@ -1,4 +1,10 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <title>Kelime Kutusu</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap">
@@ -224,7 +230,19 @@ h1{font:800 clamp(28px,6.5vw,40px)/1.1 var(--f-d);margin:0 0 6px;text-wrap:balan
 .sec{margin:10px 0;border:2px solid #0002;border-radius:16px;padding:4px 10px 10px}
 .sec>summary{cursor:pointer;font-weight:800;padding:10px 4px;font-size:1.05rem}
 .sec>summary small{font-weight:600;opacity:.7;margin-left:6px}
+.rtext{font-size:19px;line-height:1.95;margin:6px 0}
+.rtext p{margin:0 0 14px}
+.rw{cursor:pointer;border-radius:5px;padding:0 1px}
+.rw:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.rw.seen{background:color-mix(in srgb,var(--accent) 20%,transparent)}
+.rw.cur{background:var(--accent);color:var(--accent-ink)}
+.rsheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:680px;background:var(--surface);color:var(--ink);border:3px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;box-shadow:0 -6px 24px #0003;padding:12px 16px calc(14px + env(safe-area-inset-bottom));z-index:30;max-height:46vh;overflow:auto}
+.rs-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rs-w{font:800 24px/1.2 var(--f-d)}
+.rs-btns{display:flex;gap:6px;flex-wrap:wrap}
 </style>
+</head>
+<body>
 
 <div class="wrap">
   <header class="head">
@@ -296,8 +314,8 @@ const store={
   set(v){try{localStorage.setItem(keyFor(P.active),JSON.stringify(v))}catch(e){}}
 };
 const saved=store.get();
-const S={stars:saved.stars||0,mastered:saved.mastered||{},muted:!!saved.muted,voiceName:saved.voiceName||'',guideDone:Array.isArray(saved.guideDone)?saved.guideDone:[],gramDone:Array.isArray(saved.gramDone)?saved.gramDone:[]};
-const save=()=>store.set({stars:S.stars,mastered:S.mastered,muted:S.muted,voiceName:S.voiceName,guideDone:S.guideDone,gramDone:S.gramDone});
+const S={stars:saved.stars||0,mastered:saved.mastered||{},muted:!!saved.muted,voiceName:saved.voiceName||'',guideDone:Array.isArray(saved.guideDone)?saved.guideDone:[],gramDone:Array.isArray(saved.gramDone)?saved.gramDone:[],readWords:Array.isArray(saved.readWords)?saved.readWords.filter(x=>x&&typeof x.en==='string'&&typeof x.tr==='string'):[]};
+const save=()=>store.set({stars:S.stars,mastered:S.mastered,muted:S.muted,voiceName:S.voiceName,guideDone:S.guideDone,gramDone:S.gramDone,readWords:S.readWords});
 function addStars(n){S.stars+=n;save();$('#starN').textContent=S.stars}
 function master(c,en){const a=S.mastered[c.id]||(S.mastered[c.id]=[]);if(!a.includes(en)){a.push(en);save()}}
 
@@ -372,7 +390,7 @@ let V={name:'home'};
 const cat=()=>ALL.find(c=>c.id===V.id);
 function go(name,props){stopRec();V=Object.assign({name},props||{});render();window.scrollTo(0,0)}
 function render(){
-  ({home,menu,cards,quiz,match,spell,speak,dict,guide,lesson,lgame,gram,glesson,gquiz,profiles,teacher})[V.name]();
+  ({home,menu,cards,quiz,match,spell,speak,dict,guide,lesson,lgame,gram,glesson,gquiz,read,profiles,teacher})[V.name]();
   $('#back').hidden=V.name==='home';
 }
 
@@ -400,6 +418,7 @@ function home(){
   <p class="sub">Bir konu seç. Kelimeleri dinle, sonra oyunlarla pekiştir.</p>
   <button class="dictbtn" data-a="dict"><span class="ai">🔍</span><span><b>Sözlük</b><small>İstediğin kelimeyi yaz, anlamını ve okunuşunu öğren</small></span></button>
   <button class="dictbtn" data-a="guide"><span class="ai">🗣️</span><span><b>Telaffuz Rehberi</b><small>Zor İngilizce sesleri örneklerle öğren, dinle ve dene</small></span></button>
+  <button class="dictbtn" data-a="read"><span class="ai">📰</span><span><b>Okuma</b><small>İngilizce bir yazıyı oku, bilmediğin kelimeye dokun, anlamını gör</small></span></button>
   <button class="dictbtn" data-a="gram"><span class="ai">📘</span><span><b>Gramer</b><small>İngilizce kuralları basit örneklerle öğren ve mini testle dene</small></span></button>
   <div class="grid cats">${CATS.map(tileHtml).join('')}</div>
   <h2 class="h2">En çok kullanılan ${TOPW.length} kelime</h2>
@@ -904,6 +923,102 @@ function gAnswer(k){
   if(ok){const full=q.p.replace('___',q.a).replace(/\s*\(.*?\)\s*$/,'');say(full)}
 }
 
+/* ---------- Okuma: yapıştırılan metinde bilinmeyen kelimeye dokun, anlamını gör ---------- */
+const TOPMAP=new Map();TOPW.forEach(x=>{const k=x.en.toLowerCase();if(!TOPMAP.has(k))TOPMAP.set(k,x)});
+const RD={on:false,text:'',w:'',res:null,busy:false,err:'',seen:new Set(),cache:{},msg:''};
+const R_SAMPLE='Last week our class visited a museum in the city. The guide showed us an enormous skeleton of a dinosaur and explained how scientists discover ancient bones. Some children were nervous at first, but soon everyone became curious and asked many questions.\n\nAfter lunch we explored the garden behind the building. A gentle breeze moved the branches while a tiny insect crawled across my notebook. It was an unforgettable day, and I hope we return soon.';
+function rBases(w){
+  const c=[];
+  if(/['’]s$/.test(w))c.push(w.slice(0,-2));
+  if(/ies$/.test(w))c.push(w.slice(0,-3)+'y');
+  if(/(ses|xes|ches|shes|oes)$/.test(w))c.push(w.slice(0,-2));
+  if(/s$/.test(w))c.push(w.slice(0,-1));
+  if(/ied$/.test(w))c.push(w.slice(0,-3)+'y');
+  if(/ed$/.test(w)){c.push(w.slice(0,-2),w.slice(0,-1));if(/(.)\1ed$/.test(w))c.push(w.slice(0,-3))}
+  if(/ing$/.test(w)){c.push(w.slice(0,-3),w.slice(0,-3)+'e');if(/(.)\1ing$/.test(w))c.push(w.slice(0,-4))}
+  if(/ly$/.test(w))c.push(w.slice(0,-2));
+  if(/(er|est)$/.test(w))c.push(w.replace(/(er|est)$/,''),w.replace(/(er|est)$/,'')+'e');
+  return c.filter(x=>x.length>=3);
+}
+async function lookupWord(w){
+  if(RD.cache[w])return RD.cache[w];
+  if(!canLookup())throw {code:'network'};
+  const r=sampleFn?await sampleFn.json(dictPrompt(w),{modelTier:'quick'}):await webLookup(w);
+  if(!r||typeof r!=='object'||(typeof r.word!=='string'&&r.valid!==false))throw {code:'invalid_json'};
+  RD.cache[w]=r;return r;
+}
+function rSheet(){
+  const el=$('#rsheet');if(!el)return;
+  if(!RD.w){el.hidden=true;el.innerHTML='';return}
+  el.hidden=false;
+  const r=RD.res,w=RD.w;
+  let body='';
+  if(RD.busy)body='<p class="note" style="margin:6px 0">Aranıyor...</p>';
+  else if(RD.err)body=`<div class="derr">${esc(RD.err)}</div>`;
+  else if(r&&r.valid===false)body=`<p class="note" style="margin:6px 0">Sözlükte bulamadım${r.suggest?'. Şunu mu demek istedin: <b>'+esc(r.suggest)+'</b>':'. Özel bir isim olabilir.'}</p>`;
+  else if(r){
+    const list=(Array.isArray(r.meanings)?r.meanings:[]).filter(x=>typeof x==='string'&&x);
+    body=`${r.ipa?`<span class="ipa" style="font-size:15px">/${esc(r.ipa)}/</span> `:''}${r.pos?`<small>${esc(r.pos)}</small>`:''}
+      <div class="mean" style="font-size:22px;margin:4px 0">${esc(list.join(', '))}</div>
+      ${r.base?`<p class="tip" style="margin:2px 0">Kök kelime: ${esc(r.base)}</p>`:''}
+      ${r.ex_en?`<div class="ex" style="margin-top:6px"><b>${esc(r.ex_en)}</b><span>${esc(r.ex_tr||'')}</span></div>`:''}
+      ${(r.tip&&!r.local)?`<p class="tip" style="margin:6px 0 0">${esc(r.tip)}</p>`:''}`;
+  }
+  const meaning=(r&&Array.isArray(r.meanings)&&r.meanings[0])||'';
+  const saved=S.readWords.some(x=>x.en.toLowerCase()===w.toLowerCase());
+  el.innerHTML=`<div class="rs-top"><b class="rs-w">${esc(w)}</b><span class="rs-btns"><button class="hchip" data-a="r-say" aria-label="Dinle">🔊</button>
+    <button class="hchip" data-a="r-add" ${(saved||!meaning)?'disabled':''}>${saved?'✓ Kelimelerimde':'➕ Kelimelerime ekle'}</button>
+    <button class="hchip" data-a="r-close" aria-label="Kapat">✕</button></span></div>${body}
+    ${(r&&r.local&&!RD.busy)?'<button class="hchip" data-a="r-more" style="margin-top:6px">🔍 Sözlükte ayrıntıya bak</button>':''}`;
+}
+function rMark(){
+  document.querySelectorAll('.rw').forEach(s=>{
+    const k=s.dataset.w.toLowerCase();
+    s.classList.toggle('seen',RD.seen.has(k));s.classList.toggle('cur',!!RD.w&&k===RD.w.toLowerCase());
+  });
+}
+async function rTap(raw){
+  const w=raw.replace(/['’]s$/i,''),lw=w.toLowerCase();
+  RD.w=w;RD.err='';RD.res=null;RD.seen.add(lw);
+  say(w);
+  const loc=TOPMAP.get(lw);
+  if(loc){RD.res={word:w,local:true,meanings:[loc.tr],ex_en:loc.ex,ex_tr:loc.exTr};RD.busy=false;rMark();rSheet();return}
+  RD.busy=true;rMark();rSheet();
+  let res=null,err='';
+  try{res=await lookupWord(lw)}catch(e){err=dictErr(e&&e.code)}
+  if(RD.w!==w)return;
+  if(!res||res.valid===false&&!res.suggest||err){
+    for(const b of rBases(lw)){const x=TOPMAP.get(b);if(x){res={word:w,local:true,base:x.en,meanings:[x.tr],ex_en:x.ex,ex_tr:x.exTr};err='';break}}
+  }
+  RD.busy=false;RD.res=res;RD.err=res?'':err;
+  if(res&&res.valid!==false&&Array.isArray(res.meanings)&&res.meanings[0]&&!res.local)RD.cache[lw]=res;
+  rSheet();
+}
+function readWordsList(){
+  if(!S.readWords.length)return '<p class="note">Henüz kelime eklemedin. Okurken bir kelimeye dokun ve "Kelimelerime ekle" düğmesine bas.</p>';
+  return `<div class="wlist">${S.readWords.map((x,i)=>`<div class="wrow"><div class="wmain"><b>${esc(x.en)}</b><small>${esc(x.tr)}</small></div>
+    <div class="wbtns"><button class="hchip" data-a="r-saysaved" data-i="${i}" aria-label="${esc(x.en)} dinle">🔊</button><button class="hchip" data-a="r-del" data-i="${i}" aria-label="${esc(x.en)} sil">✕</button></div></div>`).join('')}</div>`;
+}
+function read(){
+  if(!RD.on){
+    app.innerHTML=`<h1>Okuma</h1>
+    <p class="sub">İngilizce bir yazıyı oku, bilmediğin kelimeye dokun, anlamını ve okunuşunu gör. BBC gibi bir sayfadan okumak istediğin bölümü kopyala ve aşağıya yapıştır.</p>
+    <div class="gcard"><p>1. Haber sayfasını aç (örneğin <a href="https://www.bbc.co.uk/learningenglish" target="_blank" rel="noopener">BBC Learning English</a> ya da <a href="https://www.bbc.com/news" target="_blank" rel="noopener">BBC News</a>).<br>2. Okumak istediğin yazıyı seç ve kopyala.<br>3. Buraya yapıştır ve "Okumaya başla"ya bas.</p></div>
+    <textarea class="csvbox" id="rtext" lang="en" rows="9" spellcheck="false" placeholder="İngilizce metni buraya yapıştır..." aria-label="İngilizce metin">${esc(RD.text)}</textarea>
+    ${RD.msg?`<div class="derr">${esc(RD.msg)}</div>`:''}
+    <div class="row nav" style="justify-content:flex-start;flex-wrap:wrap">
+      <button class="btn big" data-a="r-start">📖 Okumaya başla</button>
+      <button class="btn alt" data-a="r-paste">📋 Panodan yapıştır</button>
+      <button class="btn alt" data-a="r-sample">Örnek metin</button></div>
+    <h2 class="h2">Okuma kelimelerim (${S.readWords.length})</h2>${readWordsList()}`;
+    return;
+  }
+  const text=RD.text.slice(0,20000);
+  const html=text.split(/\n+/).filter(p=>p.trim()).map(p=>'<p>'+p.replace(/([A-Za-z]+(?:['’][A-Za-z]+)*)|([^A-Za-z]+)/g,(m,w,o)=>w?`<span class="rw" role="button" tabindex="0" data-a="rw" data-w="${esc(w)}">${esc(w)}</span>`:esc(o))+'</p>').join('');
+  app.innerHTML=`<h1>Okuma</h1><p class="sub">Bilmediğin kelimeye dokun. Anlamı altta çıkar. Dokunduğun kelimeler renkli kalır. Eklediğin kelimeler: ${S.readWords.length}</p>
+  <div class="rtext">${html}</div>${text.length<RD.text.length?'<p class="note">Metin çok uzundu, ilk 20.000 harf gösterildi.</p>':''}<div style="height:230px"></div><div id="rsheet" class="rsheet" hidden></div>`;
+  rMark();rSheet();
+}
 function guide(){
   app.innerHTML=`<h1>Telaffuz Rehberi</h1>
   <p class="sub">Türkçe konuşanların en çok zorlandığı İngilizce sesler. Her derste anlatım, örnek kelimeler ve dinleme oyunu var. Okunuşlar ABD İngilizcesine göredir.</p>
@@ -987,6 +1102,7 @@ function loadInto(d){
   S.stars=d.stars||0;S.mastered=d.mastered||{};S.muted=!!d.muted;S.voiceName=d.voiceName||'';
   S.guideDone=Array.isArray(d.guideDone)?d.guideDone:[];
   S.gramDone=Array.isArray(d.gramDone)?d.gramDone:[];
+  S.readWords=Array.isArray(d.readWords)?d.readWords.filter(x=>x&&typeof x.en==='string'&&typeof x.tr==='string'):[];
   $('#starN').textContent=S.stars;setMute();pickVoice();setWho();
 }
 function applyProfile(id){save();P.active=id;saveP();loadInto(profData(id))}
@@ -1327,12 +1443,13 @@ function dict(){
   ${out}${hist}`;
 }
 document.addEventListener('submit',e=>{if(e.target.id==='dform'){e.preventDefault();doLookup()}});
-document.addEventListener('input',e=>{if(e.target.id==='dq')D.q=e.target.value});
+document.addEventListener('input',e=>{if(e.target.id==='dq')D.q=e.target.value;if(e.target.id==='rtext')RD.text=e.target.value});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('rw')){e.preventDefault();rTap(e.target.dataset.w)}});
 
 /* ---------- Tıklamalar ---------- */
 const ACT={
   home:()=>go('home'),
-  back:()=>V.name==='glesson'?go('gram'):V.name==='gquiz'?go('glesson',{gid:V.gid}):V.name==='lesson'?go('guide'):V.name==='lgame'?go('lesson',{lid:V.lid}):V.name==='teacher'?go('profiles'):(V.name==='menu'||V.name==='dict'||V.name==='guide'||V.name==='gram'||V.name==='profiles')?go('home'):go('menu',{id:V.id}),
+  back:()=>V.name==='read'&&RD.on?(RD.on=false,RD.w='',RD.res=null,render(),window.scrollTo(0,0)):V.name==='glesson'?go('gram'):V.name==='gquiz'?go('glesson',{gid:V.gid}):V.name==='lesson'?go('guide'):V.name==='lgame'?go('lesson',{lid:V.lid}):V.name==='teacher'?go('profiles'):(V.name==='menu'||V.name==='dict'||V.name==='guide'||V.name==='gram'||V.name==='read'||V.name==='profiles')?go('home'):go('menu',{id:V.id}),
   mute:()=>{S.muted=!S.muted;save();setMute();if(S.muted&&canSpeak){try{speechSynthesis.cancel()}catch(e){}}},
   menu:b=>go('menu',{id:b.dataset.id}),
   'menu-back':()=>go('menu',{id:V.id}),
@@ -1378,6 +1495,17 @@ const ACT={
   pdl:()=>dlCsv(),
   guide:()=>go('guide'),
   gram:()=>go('gram'),
+  read:()=>{RD.on=false;RD.w='';RD.res=null;RD.msg='';go('read')},
+  'r-start':()=>{const t=($('#rtext')?$('#rtext').value:RD.text)||'';RD.text=t;if(!/[A-Za-z]{2}/.test(t)){RD.msg='Önce İngilizce bir metin yapıştır.';render();return}RD.msg='';RD.on=true;RD.w='';RD.res=null;RD.seen=new Set();render();window.scrollTo(0,0)},
+  'r-sample':()=>{RD.text=R_SAMPLE;RD.msg='';render()},
+  'r-paste':async()=>{try{const t=await navigator.clipboard.readText();if(t){RD.text=t;RD.msg=''}else RD.msg='Panoda metin yok.'}catch(e){RD.msg='Pano açılamadı. Metni kutuya elle yapıştır.'}render()},
+  rw:b=>rTap(b.dataset.w),
+  'r-close':()=>{RD.w='';RD.res=null;rMark();rSheet()},
+  'r-say':()=>{if(RD.w)say(RD.w)},
+  'r-add':()=>{const r=RD.res,m=r&&Array.isArray(r.meanings)&&r.meanings[0];if(!m||!RD.w)return;const en=(r.base||RD.w).toLowerCase();if(!S.readWords.some(x=>x.en.toLowerCase()===en)){S.readWords.unshift({en,tr:String(m).slice(0,80)});S.readWords=S.readWords.slice(0,300);save()}rSheet();const sub=document.querySelector('.sub');if(sub)sub.textContent='Bilmediğin kelimeye dokun. Anlamı altta çıkar. Dokunduğun kelimeler renkli kalır. Eklediğin kelimeler: '+S.readWords.length},
+  'r-more':async()=>{const w=RD.w;if(!w)return;RD.busy=true;RD.res=null;rSheet();try{RD.res=await lookupWord(w.toLowerCase());RD.err=''}catch(e){RD.err=dictErr(e&&e.code)}RD.busy=false;if(RD.w===w)rSheet()},
+  'r-saysaved':b=>{const x=S.readWords[+b.dataset.i];if(x)say(x.en)},
+  'r-del':b=>{S.readWords.splice(+b.dataset.i,1);save();render()},
   glesson:b=>go('glesson',{gid:b.dataset.id}),
   'glesson-back':()=>go('glesson',{gid:V.gid}),
   'gq-start':()=>startGQuiz(V.gid),
@@ -1418,4 +1546,6 @@ setWho();
 render();
 </script>
 
+</body>
+</html>
 </body></html>
