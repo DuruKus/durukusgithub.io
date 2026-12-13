@@ -1005,7 +1005,7 @@ function read(){
   if(!RD.on){
     app.innerHTML=`<h1>Okuma</h1>
     <p class="sub">İngilizce bir yazıyı oku, bilmediğin kelimeye dokun, anlamını ve okunuşunu gör. BBC gibi bir sayfadan okumak istediğin bölümü kopyala ve aşağıya yapıştır.</p>
-    <div class="gcard"><p>1. Haber sayfasını aç (örneğin <a href="https://www.bbc.co.uk/learningenglish" target="_blank" rel="noopener">BBC Learning English</a> ya da <a href="https://news.bbc.co.uk" target="_blank" rel="noopener">BBC News</a>).<br>2. Okumak istediğin yazıyı seç ve kopyala.<br>3. Buraya yapıştır ve "Okumaya başla"ya bas.</p></div>
+    <div class="gcard"><p>1. Haber sayfasını aç (örneğin <a href="https://www.bbc.co.uk/learningenglish" target="_blank" rel="noopener">BBC Learning English</a> ya da <a href="https://www.bbc.co.uk/news" target="_blank" rel="noopener">BBC News</a>).<br>2. Okumak istediğin yazıyı seç ve kopyala.<br>3. Buraya yapıştır ve "Okumaya başla"ya bas.</p></div>
     <textarea class="csvbox" id="rtext" lang="en" rows="9" spellcheck="false" placeholder="İngilizce metni buraya yapıştır..." aria-label="İngilizce metin">${esc(RD.text)}</textarea>
     ${RD.msg?`<div class="derr">${esc(RD.msg)}</div>`:''}
     <div class="row nav" style="justify-content:flex-start;flex-wrap:wrap">
